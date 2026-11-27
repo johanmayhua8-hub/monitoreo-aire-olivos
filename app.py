@@ -13,12 +13,14 @@ df = pd.read_excel("datos_powerbi.xlsx")
 if "fecha" in df.columns:
     df["fecha_dt"] = pd.to_datetime(df["fecha"], errors="coerce")
 elif "fecha_hora" in df.columns:
-    dt_comb = pd.to_datetime(df["fecha_hora"], errors="coerce")
-    df["fecha_dt"] = dt_comb
-    if "hora" not in df.columns:
-        df["hora"] = dt_comb.dt.strftime("%H:%M")
+    df["fecha_dt"] = pd.to_datetime(df["fecha_hora"], errors="coerce")
 
-col1, col2 = st.columns(2)
+if "fecha_dt" in df.columns and "hora" not in df.columns:
+    df["hora"] = df["fecha_dt"].dt.strftime("%H:%M")
+
+# 2. Filtros de fecha, sector y hora
+col1, col2, col3 = st.columns(3)
+
 with col1:
     fechas_validas = df["fecha_dt"].dropna() if "fecha_dt" in df.columns else pd.Series(dtype="datetime64[ns]")
     if not fechas_validas.empty:
@@ -30,6 +32,13 @@ with col1:
         rango_fecha = None
 
 with col2:
+    if "sector" in df.columns:
+        sectores = sorted(df["sector"].dropna().astype(str).unique())
+        sectores_sel = st.multiselect("Filtrar por sector", options=sectores, default=sectores)
+    else:
+        sectores_sel = []
+
+with col3:
     if "hora" in df.columns:
         horas = sorted(df["hora"].dropna().astype(str).unique())
         horas_sel = st.multiselect("Filtrar por hora", options=horas, default=horas)
@@ -42,9 +51,12 @@ if rango_fecha and len(rango_fecha) == 2 and "fecha_dt" in filtrado.columns:
     filtrado = filtrado[
         (filtrado["fecha_dt"].dt.date >= inicio) & (filtrado["fecha_dt"].dt.date <= fin)
     ]
+if sectores_sel and "sector" in filtrado.columns:
+    filtrado = filtrado[filtrado["sector"].astype(str).isin(sectores_sel)]
 if horas_sel and "hora" in filtrado.columns:
     filtrado = filtrado[filtrado["hora"].astype(str).isin(horas_sel)]
 
+# 3. Métricas, gráfico y tabla
 m1, m2, m3 = st.columns(3)
 m1.metric("PM2.5 promedio", round(filtrado["pm25_val"].mean(), 2) if not filtrado.empty and "pm25_val" in filtrado else 0)
 m2.metric("AQI calculado promedio", round(filtrado["aqi_calculado"].mean(), 2) if not filtrado.empty and "aqi_calculado" in filtrado else 0)
@@ -57,7 +69,7 @@ if not filtrado.empty and "fecha_dt" in filtrado.columns and cols_grafico:
 
 st.dataframe(filtrado.drop(columns=["fecha_dt"], errors="ignore"), use_container_width=True)
 
-# 2. Simulador con el modelo AirQualityPredictor
+# 4. Simulador con el modelo AirQualityPredictor
 st.divider()
 st.subheader("Simulador de Riesgo (Modelo AirQualityPredictor)")
 
@@ -95,3 +107,4 @@ probs = model.predict_proba(muestra_escalada)[0]
 r1, r2 = st.columns(2)
 r1.metric("Probabilidad Seguro", f"{probs[0]:.4f}")
 r2.metric("Probabilidad Alto Riesgo", f"{probs[1]:.4f}")
+
