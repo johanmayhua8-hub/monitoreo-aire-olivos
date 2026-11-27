@@ -5,6 +5,41 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 st.set_page_config(page_title="Monitoreo de Calidad del Aire - Los Olivos", layout="wide")
+
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 1.2rem;
+            padding-bottom: 1.5rem;
+        }
+        h1 {
+            font-size: 1.5rem !important;
+            margin-bottom: 0.4rem !important;
+        }
+        h2, h3, .stSubheader {
+            font-size: 1.05rem !important;
+            margin-top: 0.4rem !important;
+            margin-bottom: 0.3rem !important;
+        }
+        [data-testid="stMetricValue"] {
+            font-size: 1.35rem !important;
+        }
+        [data-testid="stMetricLabel"] {
+            font-size: 0.78rem !important;
+        }
+        .stAlert {
+            padding: 0.4rem 0.75rem !important;
+            font-size: 0.85rem !important;
+        }
+        hr {
+            margin: 0.8rem 0 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 st.title("MONITOREO DE CALIDAD DEL AIRE LOS OLIVOS")
 
 # 1. Cargar datos desde Excel
@@ -90,7 +125,7 @@ with c_izq:
                     "prob_riesgo_ml": "Prom. prob. riesgo ML",
                 }
             )
-            st.dataframe(resumen_sector, use_container_width=True, hide_index=True)
+            st.dataframe(resumen_sector, use_container_width=True, hide_index=True, height=210)
 
 with c_centro:
     st.subheader("Flujo vehicular vs. PM2.5 por sector")
@@ -101,6 +136,7 @@ with c_centro:
             x="flujo_vehicular",
             y="pm25_val",
             color=color_col,
+            height=210,
         )
 
 with c_der:
@@ -111,7 +147,7 @@ with c_der:
             .mean()
             .sort_values(ascending=True)
         )
-        st.bar_chart(barras_sector, horizontal=True)
+        st.bar_chart(barras_sector, horizontal=True, height=210)
 
 # 5. Fila inferior: tendencia de PM2.5 por fecha y cuadro de alertas
 g_col, a_col = st.columns([2, 1])
@@ -125,7 +161,7 @@ with g_col:
             .groupby("dia")["pm25_val"]
             .mean()
         )
-        st.line_chart(linea_pm25)
+        st.line_chart(linea_pm25, height=190)
 
 with a_col:
     st.subheader("Alertas")
